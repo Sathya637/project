@@ -1,0 +1,761 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ember & Bean — Artisan Coffee</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --espresso: #1C1008;
+    --roast: #3B1F0A;
+    --caramel: #C07D2E;
+    --cream: #F5EDD9;
+    --milk: #FAF6EE;
+    --steam: #E8DFC8;
+    --white: #FFFFFF;
+    --text-dark: #1C1008;
+    --text-mid: #6B4E2A;
+    --text-light: #A07850;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--milk);
+    color: var(--text-dark);
+    min-height: 100vh;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 60px;
+    background: rgba(28,16,8,0.92);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid rgba(192,125,46,0.2);
+  }
+  .nav-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.6rem; font-weight: 600;
+    color: var(--caramel);
+    letter-spacing: 0.03em;
+  }
+  .nav-logo span { color: var(--cream); font-weight: 400; font-style: italic; }
+  .nav-links { display: flex; gap: 36px; align-items: center; }
+  .nav-links a {
+    color: var(--steam); font-size: 0.88rem; text-decoration: none;
+    letter-spacing: 0.06em; text-transform: uppercase; font-weight: 400;
+    opacity: 0.8; transition: opacity 0.2s, color 0.2s;
+  }
+  .nav-links a:hover { opacity: 1; color: var(--caramel); }
+  .nav-btn {
+    background: transparent; border: 1px solid var(--caramel);
+    color: var(--caramel) !important; padding: 8px 22px;
+    border-radius: 2px; cursor: pointer; opacity: 1 !important;
+    transition: background 0.2s !important;
+  }
+  .nav-btn:hover { background: var(--caramel) !important; color: var(--espresso) !important; }
+  .nav-btn.filled {
+    background: var(--caramel); color: var(--espresso) !important;
+  }
+  .nav-btn.filled:hover { background: #a06820 !important; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    background: linear-gradient(160deg, var(--espresso) 0%, var(--roast) 60%, #5a3015 100%);
+    display: flex; align-items: center; justify-content: center;
+    text-align: center; padding: 120px 40px 80px;
+    position: relative; overflow: hidden;
+  }
+  .hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse 60% 50% at 50% 60%, rgba(192,125,46,0.12) 0%, transparent 70%);
+  }
+  .hero-content { position: relative; max-width: 760px; }
+  .hero-eyebrow {
+    font-size: 0.78rem; letter-spacing: 0.18em; text-transform: uppercase;
+    color: var(--caramel); margin-bottom: 24px; font-weight: 500;
+  }
+  .hero-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(3.2rem, 7vw, 6rem);
+    font-weight: 400; color: var(--cream); line-height: 1.05;
+    margin-bottom: 12px;
+  }
+  .hero-title em { font-style: italic; color: var(--caramel); }
+  .hero-sub {
+    font-size: 1.05rem; color: rgba(245,237,217,0.65);
+    margin-bottom: 48px; font-weight: 300; line-height: 1.7;
+    max-width: 480px; margin-left: auto; margin-right: auto;
+  }
+  .hero-actions { display: flex; gap: 16px; justify-content: center; flex-wrap: wrap; }
+  .btn-primary {
+    background: var(--caramel); color: var(--espresso);
+    border: none; padding: 16px 40px; font-size: 0.9rem;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    letter-spacing: 0.05em; cursor: pointer; border-radius: 2px;
+    transition: background 0.2s, transform 0.15s;
+  }
+  .btn-primary:hover { background: #a06820; transform: translateY(-1px); }
+  .btn-ghost {
+    background: transparent; color: var(--cream);
+    border: 1px solid rgba(245,237,217,0.35); padding: 16px 40px;
+    font-size: 0.9rem; font-family: 'DM Sans', sans-serif; font-weight: 400;
+    letter-spacing: 0.05em; cursor: pointer; border-radius: 2px;
+    transition: border-color 0.2s, color 0.2s;
+  }
+  .btn-ghost:hover { border-color: var(--caramel); color: var(--caramel); }
+
+  /* FLOATING STEAM ANIMATION */
+  .steam-wrap { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 200px; height: 120px; pointer-events: none; opacity: 0.15; }
+  @keyframes steamRise { 0% { transform: translateY(0) scaleX(1); opacity: 0.6; } 100% { transform: translateY(-80px) scaleX(1.4); opacity: 0; } }
+  .s1, .s2, .s3 { position: absolute; bottom: 0; width: 6px; border-radius: 50%; background: var(--cream); animation: steamRise 2.5s ease-out infinite; }
+  .s1 { left: 70px; animation-delay: 0s; height: 40px; }
+  .s2 { left: 95px; animation-delay: 0.8s; height: 55px; }
+  .s3 { left: 120px; animation-delay: 1.5s; height: 35px; }
+
+  /* MENU SECTION */
+  .menu-section {
+    padding: 100px 60px;
+    background: var(--milk);
+  }
+  .section-header { text-align: center; margin-bottom: 64px; }
+  .section-eyebrow {
+    font-size: 0.75rem; letter-spacing: 0.2em; text-transform: uppercase;
+    color: var(--caramel); margin-bottom: 16px; font-weight: 500;
+  }
+  .section-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: clamp(2.2rem, 4vw, 3.2rem); color: var(--espresso);
+    font-weight: 400; line-height: 1.15;
+  }
+  .section-title em { font-style: italic; }
+  .menu-grid {
+    display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 28px; max-width: 1100px; margin: 0 auto;
+  }
+  .menu-card {
+    background: var(--white); border: 1px solid var(--steam);
+    border-radius: 4px; overflow: hidden;
+    transition: transform 0.2s, box-shadow 0.2s;
+  }
+  .menu-card:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(28,16,8,0.1); }
+  .menu-img {
+    height: 180px; display: flex; align-items: center; justify-content: center;
+    font-size: 3.5rem; background: linear-gradient(135deg, var(--cream), var(--steam));
+  }
+  .menu-body { padding: 24px; }
+  .menu-name {
+    font-family: 'Cormorant Garamond', serif; font-size: 1.4rem;
+    color: var(--espresso); margin-bottom: 8px;
+  }
+  .menu-desc { font-size: 0.85rem; color: var(--text-light); line-height: 1.6; margin-bottom: 16px; }
+  .menu-footer { display: flex; justify-content: space-between; align-items: center; }
+  .menu-price { font-weight: 500; color: var(--caramel); font-size: 1.1rem; }
+  .btn-order {
+    background: var(--espresso); color: var(--cream);
+    border: none; padding: 8px 18px; font-size: 0.8rem;
+    font-family: 'DM Sans', sans-serif; border-radius: 2px;
+    cursor: pointer; letter-spacing: 0.04em;
+    transition: background 0.2s;
+  }
+  .btn-order:hover { background: var(--roast); }
+
+  /* STORY STRIP */
+  .story-strip {
+    background: var(--espresso);
+    padding: 80px 60px;
+    display: flex; gap: 60px; align-items: center;
+    max-width: 100%;
+  }
+  .story-text { flex: 1; }
+  .story-text .section-eyebrow { color: var(--caramel); }
+  .story-text .section-title { color: var(--cream); text-align: left; margin-bottom: 24px; }
+  .story-text p { color: rgba(245,237,217,0.7); line-height: 1.8; font-size: 0.95rem; max-width: 520px; }
+  .story-visual {
+    flex: 0 0 320px; height: 320px;
+    border-radius: 4px; overflow: hidden;
+    background: linear-gradient(135deg, var(--roast), #7a4520);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 5rem; border: 1px solid rgba(192,125,46,0.3);
+  }
+  .stats-row { display: flex; gap: 40px; margin-top: 40px; }
+  .stat-item { }
+  .stat-num {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2.4rem; color: var(--caramel); font-weight: 600;
+  }
+  .stat-label { font-size: 0.8rem; color: rgba(245,237,217,0.5); letter-spacing: 0.08em; text-transform: uppercase; }
+
+  /* MODAL OVERLAY */
+  .modal-overlay {
+    display: none; position: fixed; inset: 0; z-index: 200;
+    background: rgba(28,16,8,0.75); backdrop-filter: blur(6px);
+    align-items: center; justify-content: center;
+    padding: 20px;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--white); border-radius: 6px;
+    width: 100%; max-width: 440px;
+    overflow: hidden; box-shadow: 0 32px 80px rgba(28,16,8,0.35);
+    animation: slideUp 0.3s ease;
+  }
+  @keyframes slideUp { from { transform: translateY(24px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .modal-header {
+    background: var(--espresso); padding: 32px 36px 28px;
+    text-align: center;
+  }
+  .modal-logo {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.4rem; color: var(--caramel); margin-bottom: 8px;
+  }
+  .modal-title {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 1.9rem; color: var(--cream); font-weight: 400;
+  }
+  .modal-sub { font-size: 0.83rem; color: rgba(245,237,217,0.5); margin-top: 4px; }
+  .modal-body { padding: 32px 36px; }
+  .form-group { margin-bottom: 20px; }
+  .form-group label {
+    display: block; font-size: 0.78rem; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--text-mid);
+    margin-bottom: 8px; font-weight: 500;
+  }
+  .form-group input {
+    width: 100%; padding: 12px 16px;
+    border: 1px solid var(--steam); border-radius: 2px;
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    color: var(--espresso); background: var(--milk);
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-group input:focus { border-color: var(--caramel); background: var(--white); }
+  .form-group input::placeholder { color: #bba888; }
+  .btn-submit {
+    width: 100%; padding: 14px;
+    background: var(--caramel); color: var(--espresso);
+    border: none; border-radius: 2px; font-size: 0.92rem;
+    font-family: 'DM Sans', sans-serif; font-weight: 500;
+    letter-spacing: 0.06em; cursor: pointer; margin-top: 8px;
+    transition: background 0.2s;
+  }
+  .btn-submit:hover { background: #a06820; }
+  .modal-switch {
+    text-align: center; margin-top: 20px;
+    font-size: 0.85rem; color: var(--text-light);
+  }
+  .modal-switch a {
+    color: var(--caramel); text-decoration: none; font-weight: 500;
+    cursor: pointer;
+  }
+  .modal-switch a:hover { text-decoration: underline; }
+  .modal-close {
+    position: absolute; top: 16px; right: 20px;
+    background: none; border: none; color: rgba(245,237,217,0.5);
+    font-size: 1.4rem; cursor: pointer; line-height: 1;
+  }
+  .modal-close:hover { color: var(--cream); }
+  .modal-header-wrap { position: relative; }
+  .divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 20px 0; color: #bba888; font-size: 0.78rem;
+  }
+  .divider::before, .divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--steam);
+  }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 32px; left: 50%; transform: translateX(-50%);
+    background: var(--espresso); color: var(--cream);
+    padding: 14px 28px; border-radius: 4px; font-size: 0.88rem;
+    border-left: 3px solid var(--caramel); box-shadow: 0 8px 24px rgba(28,16,8,0.3);
+    z-index: 300; opacity: 0; transition: opacity 0.3s;
+    pointer-events: none; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  /* DASHBOARD */
+  .dashboard {
+    min-height: 100vh; background: var(--milk);
+    padding: 100px 60px 60px;
+  }
+  .dashboard-header {
+    background: var(--espresso); border-radius: 4px;
+    padding: 36px 44px; display: flex; align-items: center;
+    justify-content: space-between; margin-bottom: 40px;
+  }
+  .dash-greet {
+    font-family: 'Cormorant Garamond', serif;
+    font-size: 2rem; color: var(--cream); font-weight: 400;
+  }
+  .dash-greet span { color: var(--caramel); font-style: italic; }
+  .dash-sub { color: rgba(245,237,217,0.5); font-size: 0.88rem; margin-top: 4px; }
+  .loyalty-badge {
+    background: rgba(192,125,46,0.15); border: 1px solid rgba(192,125,46,0.3);
+    border-radius: 4px; padding: 16px 24px; text-align: center;
+  }
+  .loyalty-pts { font-family: 'Cormorant Garamond', serif; font-size: 2.2rem; color: var(--caramel); font-weight: 600; }
+  .loyalty-label { font-size: 0.75rem; color: rgba(245,237,217,0.5); text-transform: uppercase; letter-spacing: 0.1em; }
+  .dash-grid {
+    display: grid; grid-template-columns: 2fr 1fr; gap: 28px;
+  }
+  .dash-card {
+    background: var(--white); border: 1px solid var(--steam);
+    border-radius: 4px; padding: 28px;
+  }
+  .dash-card h3 {
+    font-family: 'Cormorant Garamond', serif; font-size: 1.4rem;
+    color: var(--espresso); margin-bottom: 20px; padding-bottom: 12px;
+    border-bottom: 1px solid var(--steam);
+  }
+  .order-item {
+    display: flex; align-items: center; gap: 16px;
+    padding: 12px 0; border-bottom: 1px solid var(--steam);
+  }
+  .order-item:last-child { border-bottom: none; }
+  .order-emoji { font-size: 1.8rem; }
+  .order-info { flex: 1; }
+  .order-name { font-weight: 500; color: var(--espresso); font-size: 0.95rem; }
+  .order-date { font-size: 0.8rem; color: var(--text-light); }
+  .order-price { font-weight: 500; color: var(--caramel); }
+  .fav-list { display: flex; flex-direction: column; gap: 12px; }
+  .fav-item {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px; background: var(--milk); border-radius: 4px;
+  }
+  .fav-emoji { font-size: 1.6rem; }
+  .fav-name { font-size: 0.9rem; font-weight: 500; color: var(--espresso); }
+  .fav-price { font-size: 0.8rem; color: var(--text-light); }
+
+  /* FOOTER */
+  footer {
+    background: var(--espresso); padding: 60px;
+    display: flex; gap: 60px; justify-content: space-between;
+    border-top: 1px solid rgba(192,125,46,0.2);
+  }
+  .footer-brand { max-width: 260px; }
+  .footer-brand .nav-logo { font-size: 1.4rem; margin-bottom: 12px; display: block; }
+  .footer-brand p { font-size: 0.85rem; color: rgba(245,237,217,0.4); line-height: 1.7; }
+  .footer-col h4 {
+    font-size: 0.75rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--caramel); margin-bottom: 16px;
+  }
+  .footer-col a {
+    display: block; color: rgba(245,237,217,0.5); text-decoration: none;
+    font-size: 0.88rem; margin-bottom: 10px; transition: color 0.2s;
+  }
+  .footer-col a:hover { color: var(--cream); }
+  .footer-bottom {
+    background: var(--espresso); text-align: center; padding: 20px 60px;
+    border-top: 1px solid rgba(255,255,255,0.06);
+    font-size: 0.78rem; color: rgba(245,237,217,0.25);
+  }
+
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    .nav-links { gap: 16px; }
+    .hero { padding: 100px 24px 60px; }
+    .menu-section { padding: 60px 24px; }
+    .story-strip { flex-direction: column; padding: 60px 24px; }
+    .story-visual { width: 100%; flex: none; height: 220px; }
+    .dashboard { padding: 80px 24px 40px; }
+    .dashboard-header { flex-direction: column; gap: 20px; text-align: center; }
+    .dash-grid { grid-template-columns: 1fr; }
+    footer { flex-direction: column; padding: 40px 24px; gap: 32px; }
+    .modal-body { padding: 24px; }
+    .modal-header { padding: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <div class="nav-logo">Ember <span>& Bean</span></div>
+  <div class="nav-links" id="navLinks">
+    <a href="#" onclick="scrollToMenu()">Menu</a>
+    <a href="#" onclick="scrollToStory()">Our Story</a>
+    <a href="#" onclick="showLogin()" class="nav-btn" id="loginNavBtn">Sign In</a>
+    <a href="#" onclick="showRegister()" class="nav-btn filled" id="registerNavBtn">Join Us</a>
+  </div>
+</nav>
+
+<!-- HOME PAGE -->
+<div class="page active" id="homePage">
+  <!-- HERO -->
+  <section class="hero" id="heroSection">
+    <div class="hero-content">
+      <p class="hero-eyebrow">Est. 2018 · Specialty Coffee</p>
+      <h1 class="hero-title">Where Every Cup<br>Tells a <em>Story</em></h1>
+      <p class="hero-sub">Single-origin beans. Slow-roasted in small batches. Served by people who care deeply about what's in your cup.</p>
+      <div class="hero-actions">
+        <button class="btn-primary" onclick="scrollToMenu()">Explore Our Menu</button>
+        <button class="btn-ghost" onclick="showRegister()">Join the Club</button>
+      </div>
+    </div>
+    <div class="steam-wrap">
+      <div class="s1"></div><div class="s2"></div><div class="s3"></div>
+    </div>
+  </section>
+
+  <!-- MENU -->
+  <section class="menu-section" id="menuSection">
+    <div class="section-header">
+      <p class="section-eyebrow">Crafted Daily</p>
+      <h2 class="section-title">Our <em>Signature</em> Drinks</h2>
+    </div>
+    <div class="menu-grid">
+      <div class="menu-card">
+        <div class="menu-img">☕</div>
+        <div class="menu-body">
+          <div class="menu-name">Ember Espresso</div>
+          <div class="menu-desc">A rich double shot with notes of dark chocolate and smoked cherry. The house classic.</div>
+          <div class="menu-footer"><span class="menu-price">₹180</span><button class="btn-order" onclick="requireLogin()">Order Now</button></div>
+        </div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-img">🥛</div>
+        <div class="menu-body">
+          <div class="menu-name">Velvet Latte</div>
+          <div class="menu-desc">Triple-shot with oat milk microfoam, lightly sweetened with raw cane sugar.</div>
+          <div class="menu-footer"><span class="menu-price">₹240</span><button class="btn-order" onclick="requireLogin()">Order Now</button></div>
+        </div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-img">🌿</div>
+        <div class="menu-body">
+          <div class="menu-name">Monsoon Matcha</div>
+          <div class="menu-desc">Ceremonial-grade Kyoto matcha over cold almond milk, dusted with black sesame.</div>
+          <div class="menu-footer"><span class="menu-price">₹260</span><button class="btn-order" onclick="requireLogin()">Order Now</button></div>
+        </div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-img">🍵</div>
+        <div class="menu-body">
+          <div class="menu-name">Cardamom Cold Brew</div>
+          <div class="menu-desc">18-hour cold brew steeped with green cardamom pods. Bold, slow, unforgettable.</div>
+          <div class="menu-footer"><span class="menu-price">₹220</span><button class="btn-order" onclick="requireLogin()">Order Now</button></div>
+        </div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-img">🍫</div>
+        <div class="menu-body">
+          <div class="menu-name">Midnight Mocha</div>
+          <div class="menu-desc">Dark cocoa, espresso, and sea salt foam. A dessert and a drink in one.</div>
+          <div class="menu-footer"><span class="menu-price">₹270</span><button class="btn-order" onclick="requireLogin()">Order Now</button></div>
+        </div>
+      </div>
+      <div class="menu-card">
+        <div class="menu-img">🌸</div>
+        <div class="menu-body">
+          <div class="menu-name">Rose Cortado</div>
+          <div class="menu-desc">Espresso pulled short, topped with steamed rose-infused whole milk. Floral and fierce.</div>
+          <div class="menu-footer"><span class="menu-price">₹210</span><button class="btn-order" onclick="requireLogin()">Order Now</button></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- STORY -->
+  <section class="story-strip" id="storySection">
+    <div class="story-text">
+      <p class="section-eyebrow">Our Story</p>
+      <h2 class="section-title">Rooted in <em>Craft</em></h2>
+      <p>We started with a single roaster, a rented garage, and an obsession with traceability. Every bean we use today can be traced to a specific farm, a specific harvest, and a specific farmer. That transparency isn't marketing — it's the foundation.</p>
+      <div class="stats-row">
+        <div class="stat-item">
+          <div class="stat-num">12+</div>
+          <div class="stat-label">Origin Countries</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">4</div>
+          <div class="stat-label">Locations</div>
+        </div>
+        <div class="stat-item">
+          <div class="stat-num">50K</div>
+          <div class="stat-label">Happy Members</div>
+        </div>
+      </div>
+    </div>
+    <div class="story-visual">🫘</div>
+  </section>
+
+  <!-- FOOTER -->
+  <footer>
+    <div class="footer-brand">
+      <span class="nav-logo">Ember <span>& Bean</span></span>
+      <p>Specialty coffee roasted slow, served with intention. Madurai, Tamil Nadu.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Menu</h4>
+      <a href="#">Hot Drinks</a>
+      <a href="#">Cold Brews</a>
+      <a href="#">Teas & Alternatives</a>
+      <a href="#">Food Pairings</a>
+    </div>
+    <div class="footer-col">
+      <h4>Visit Us</h4>
+      <a href="#">Anna Nagar, Madurai</a>
+      <a href="#">KK Nagar Branch</a>
+      <a href="#">Hours & Contact</a>
+    </div>
+    <div class="footer-col">
+      <h4>Account</h4>
+      <a href="#" onclick="showLogin()">Sign In</a>
+      <a href="#" onclick="showRegister()">Create Account</a>
+      <a href="#">Loyalty Program</a>
+    </div>
+  </footer>
+  <div class="footer-bottom">© 2026 Ember & Bean. All rights reserved.</div>
+</div>
+
+<!-- DASHBOARD PAGE -->
+<div class="page" id="dashPage">
+  <div class="dashboard">
+    <div class="dashboard-header">
+      <div>
+        <div class="dash-greet">Good morning, <span id="userName">Priya</span> ☕</div>
+        <div class="dash-sub">Welcome back to your Ember & Bean account</div>
+      </div>
+      <div class="loyalty-badge">
+        <div class="loyalty-pts">340</div>
+        <div class="loyalty-label">Loyalty Beans</div>
+      </div>
+    </div>
+    <div class="dash-grid">
+      <div class="dash-card">
+        <h3>Recent Orders</h3>
+        <div class="order-item">
+          <div class="order-emoji">☕</div>
+          <div class="order-info">
+            <div class="order-name">Ember Espresso</div>
+            <div class="order-date">Today, 9:12 AM</div>
+          </div>
+          <div class="order-price">₹180</div>
+        </div>
+        <div class="order-item">
+          <div class="order-emoji">🍫</div>
+          <div class="order-info">
+            <div class="order-name">Midnight Mocha</div>
+            <div class="order-date">Yesterday, 3:45 PM</div>
+          </div>
+          <div class="order-price">₹270</div>
+        </div>
+        <div class="order-item">
+          <div class="order-emoji">🌿</div>
+          <div class="order-info">
+            <div class="order-name">Monsoon Matcha</div>
+            <div class="order-date">Jun 9, 11:00 AM</div>
+          </div>
+          <div class="order-price">₹260</div>
+        </div>
+        <div class="order-item">
+          <div class="order-emoji">🥛</div>
+          <div class="order-info">
+            <div class="order-name">Velvet Latte</div>
+            <div class="order-date">Jun 8, 8:30 AM</div>
+          </div>
+          <div class="order-price">₹240</div>
+        </div>
+      </div>
+      <div class="dash-card">
+        <h3>Your Favourites</h3>
+        <div class="fav-list">
+          <div class="fav-item"><div class="fav-emoji">☕</div><div><div class="fav-name">Ember Espresso</div><div class="fav-price">₹180</div></div></div>
+          <div class="fav-item"><div class="fav-emoji">🍵</div><div><div class="fav-name">Cardamom Cold Brew</div><div class="fav-price">₹220</div></div></div>
+          <div class="fav-item"><div class="fav-emoji">🌸</div><div><div class="fav-name">Rose Cortado</div><div class="fav-price">₹210</div></div></div>
+        </div>
+        <br>
+        <button class="btn-primary" onclick="scrollToMenu(); showPage('homePage');" style="width:100%; padding:12px;">Order Again</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LOGIN MODAL -->
+<div class="modal-overlay" id="loginModal">
+  <div class="modal">
+    <div class="modal-header-wrap">
+      <div class="modal-header">
+        <button class="modal-close" onclick="closeModals()">×</button>
+        <div class="modal-logo">Ember & Bean</div>
+        <div class="modal-title">Welcome Back</div>
+        <div class="modal-sub">Sign in to your account</div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="loginEmail" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="loginPass" placeholder="••••••••">
+      </div>
+      <button class="btn-submit" onclick="doLogin()">Sign In</button>
+      <div class="divider">or</div>
+      <div class="modal-switch">Don't have an account? <a onclick="showRegister()">Create one free</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- REGISTER MODAL -->
+<div class="modal-overlay" id="registerModal">
+  <div class="modal">
+    <div class="modal-header-wrap">
+      <div class="modal-header">
+        <button class="modal-close" onclick="closeModals()">×</button>
+        <div class="modal-logo">Ember & Bean</div>
+        <div class="modal-title">Join the Club</div>
+        <div class="modal-sub">Start earning loyalty beans today</div>
+      </div>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label>Full Name</label>
+        <input type="text" id="regName" placeholder="Your name">
+      </div>
+      <div class="form-group">
+        <label>Email Address</label>
+        <input type="email" id="regEmail" placeholder="your@email.com">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input type="password" id="regPass" placeholder="Create a password">
+      </div>
+      <button class="btn-submit" onclick="doRegister()">Create My Account</button>
+      <div class="divider">or</div>
+      <div class="modal-switch">Already have an account? <a onclick="showLogin()">Sign in</a></div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+  let currentUser = null;
+
+  function showPage(id) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById(id).classList.add('active');
+    window.scrollTo(0, 0);
+  }
+
+  function showLogin() {
+    closeModals();
+    document.getElementById('loginModal').classList.add('open');
+    document.getElementById('loginEmail').focus();
+  }
+
+  function showRegister() {
+    closeModals();
+    document.getElementById('registerModal').classList.add('open');
+    document.getElementById('regName').focus();
+  }
+
+  function closeModals() {
+    document.querySelectorAll('.modal-overlay').forEach(m => m.classList.remove('open'));
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 3200);
+  }
+
+  function doLogin() {
+    const email = document.getElementById('loginEmail').value.trim();
+    const pass = document.getElementById('loginPass').value;
+    if (!email || !pass) { showToast('Please fill in all fields.'); return; }
+    if (!email.includes('@')) { showToast('Please enter a valid email.'); return; }
+    // simulate login
+    const name = email.split('@')[0];
+    currentUser = name.charAt(0).toUpperCase() + name.slice(1);
+    closeModals();
+    afterLogin();
+  }
+
+  function doRegister() {
+    const name = document.getElementById('regName').value.trim();
+    const email = document.getElementById('regEmail').value.trim();
+    const pass = document.getElementById('regPass').value;
+    if (!name || !email || !pass) { showToast('Please fill in all fields.'); return; }
+    if (!email.includes('@')) { showToast('Please enter a valid email.'); return; }
+    if (pass.length < 6) { showToast('Password must be at least 6 characters.'); return; }
+    currentUser = name.split(' ')[0];
+    closeModals();
+    afterLogin();
+  }
+
+  function afterLogin() {
+    document.getElementById('userName').textContent = currentUser;
+    // update nav
+    const links = document.getElementById('navLinks');
+    links.innerHTML = `
+      <a href="#" onclick="showPage('homePage')">Menu</a>
+      <a href="#" onclick="showPage('dashPage')">My Account</a>
+      <a href="#" onclick="doLogout()" class="nav-btn">Sign Out</a>
+    `;
+    showPage('dashPage');
+    setTimeout(() => showToast('Welcome back, ' + currentUser + '! ☕'), 400);
+  }
+
+  function doLogout() {
+    currentUser = null;
+    document.getElementById('navLinks').innerHTML = `
+      <a href="#" onclick="scrollToMenu()">Menu</a>
+      <a href="#" onclick="scrollToStory()">Our Story</a>
+      <a href="#" onclick="showLogin()" class="nav-btn" id="loginNavBtn">Sign In</a>
+      <a href="#" onclick="showRegister()" class="nav-btn filled" id="registerNavBtn">Join Us</a>
+    `;
+    showPage('homePage');
+    showToast('You\'ve been signed out. See you soon!');
+  }
+
+  function requireLogin() {
+    if (!currentUser) {
+      showToast('Please sign in to place an order.');
+      showLogin();
+    } else {
+      showToast('Added to your order! ☕');
+    }
+  }
+
+  function scrollToMenu() {
+    showPage('homePage');
+    setTimeout(() => document.getElementById('menuSection').scrollIntoView({ behavior: 'smooth' }), 100);
+  }
+
+  function scrollToStory() {
+    showPage('homePage');
+    setTimeout(() => document.getElementById('storySection').scrollIntoView({ behavior: 'smooth' }), 100);
+  }
+
+  // close modal on overlay click
+  document.querySelectorAll('.modal-overlay').forEach(overlay => {
+    overlay.addEventListener('click', e => { if (e.target === overlay) closeModals(); });
+  });
+
+  // enter key support
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') closeModals();
+    if (e.key === 'Enter') {
+      if (document.getElementById('loginModal').classList.contains('open')) doLogin();
+      if (document.getElementById('registerModal').classList.contains('open')) doRegister();
+    }
+  });
+</script>
+</body>
+</html>
